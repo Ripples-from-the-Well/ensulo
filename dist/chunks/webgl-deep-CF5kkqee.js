@@ -1,0 +1,290 @@
+import{A as e,C as t,E as n,M as r,N as i,S as a,T as o,b as s,c,d as l,f as u,k as d,l as f,n as p,p as m,u as h,w as g}from"./shared-webgl-BBRqseSF.js";import{D as _,E as v}from"./shared-world-generated-DYPNe_1S.js";import{T as y,b}from"./shared-boat-C4jNChib.js";import{t as x}from"./shared-color-CUdAPGYy.js";import{$ as S,Q as C}from"./shared-rules-Do42Iyyi.js";var w={shaftAlpha:.26,maxShafts:8,rimPx:3,rimMinPx:2,rimMaxPx:4,rimStamps:16,rimBeatIn:[1.8,2.6],rimBeatOut:[5.4,5.9],creasePx:1,creaseMix:.35,bubbleLanes:9,bubblesPerLane:2,bubbleSpan:1.2,bubbleLaneJitter:.04,bubbleCycle:3.6,bubbleRise:1.5,bubbleBirth:[-.2,-.05],bubbleFadeIn:.12,bubbleFadeOut:.25,bubbleRadius:[.025,.05],bubbleMinRadiusPx:2,bubbleLinePx:1.3,bubbleOpacity:[.6,.9],bubbleToward:.3,bubbleBeatIn:[1.8,2.6],bubbleBeatOut:[5.4,6],bandFoot:.054,bubbleClear:[.1,.04],fishHalfLength:.0175,fishHalfHeight:.0056,fishTail:1.6,fishOpacity:.9};function T(e,t){let n=Math.min(e/1600,t/900);return Math.min(w.rimMaxPx,Math.max(w.rimMinPx,w.rimPx*n))}function E(e){return A(w.rimBeatIn[0],w.rimBeatIn[1],e)*(1-A(w.rimBeatOut[0],w.rimBeatOut[1],e))}function D(e=w.rimStamps){let t=new Float32Array(e*2);for(let n=0;n<e;n++){let r=2*Math.PI*n/e;t[n*2]=Math.cos(r),t[n*2+1]=Math.sin(r)}return t}function O(e,t,n){let r=[];for(let i of e){if(!(i.tags??[]).includes(`shaft`)||i.shape.gen!==`shaft`)continue;let e=i.shape.params,a=(t,n)=>typeof e[t]==`number`?e[t]:n,o=a(`length`,600),s=a(`leanDeg`,0)*Math.PI/180,{min:c,max:l}=S(i.shape).bounds,u=Math.max(1e-9,l[0]-c[0]),d=Math.max(1e-9,l[1]-c[1]),[f,p,m,h]=i.place.box,g=Math.max(1e-9,(m-f)*t),_=Math.max(1e-9,(h-p)*n),v=Math.min(g/u,_/d),y=f*t+i.place.align[0]*(g-v*u),b=p*n+i.place.align[1]*(_-v*d),x=(e,t)=>[y+v*(e-c[0]),b+v*(l[1]-t)];if(r.push({top:x(0,0),foot:x(o*Math.sin(s),-o*Math.cos(s)),topWidth:v*a(`top`,30),footWidth:v*a(`foot`,120)}),r.length>=w.maxShafts)break}return r}function k(e){let t=w.bubbleLanes,n=w.bubblesPerLane,r=[];for(let i=0;i<t;i++){let a=_(e,`deep`,`bubble-lane`,i),o=t>1?i/(t-1)-.5:0,s=a.range(-1,1)*w.bubbleLaneJitter*(t>1?1/(t-1):0),c=a.next();for(let e=0;e<n;e++)r.push({lane:i,across:o+s,phase:(c+e/n)%1,birth:a.range(w.bubbleBirth[0],w.bubbleBirth[1]),radius:a.range(w.bubbleRadius[0],w.bubbleRadius[1]),opacity:a.range(w.bubbleOpacity[0],w.bubbleOpacity[1])})}return r}function A(e,t,n){let r=Math.min(1,Math.max(0,(n-e)/(t-e)));return r*r*(3-2*r)}function j(e,t){let n=((t/w.bubbleCycle+e.phase)%1+1)%1,r=A(0,w.bubbleFadeIn,n)*(1-A(1-w.bubbleFadeOut,1,n)),i=A(w.bubbleBeatIn[0],w.bubbleBeatIn[1],t)*(1-A(w.bubbleBeatOut[0],w.bubbleBeatOut[1],t));return{height:e.birth+w.bubbleRise*n,alpha:e.opacity*r*i}}function M(e){let t=w.bandFoot;return A(t+w.bubbleClear[1],t+w.bubbleClear[0],e)}function N(e){let t=w.bubbleLanes,n=t>1?w.bubbleSpan/(t-1):0,r=Math.max(w.bubbleRadius[1],w.bubbleMinRadiusPx*e);return Math.max(n,2*r+5*e)}var P=`precision highp float;
+precision highp int;
+precision mediump sampler2D;
+#define PI 3.14159265358979
+#define TAU 6.28318530717959
+float saturate(float x) { return clamp(x, 0.0, 1.0); }
+vec2 saturate(vec2 x) { return clamp(x, 0.0, 1.0); }
+vec3 saturate(vec3 x) { return clamp(x, 0.0, 1.0); }
+float linearstep(float a, float b, float x) { return saturate((x - a) / (b - a)); }
+float luminance(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float strip(float d, float halfWidth, float aa) {
+return 1.0 - smoothstep(halfWidth - aa, halfWidth + aa, abs(d));
+}
+#define SRGB_ENCODED_KNEE 0.04045
+#define SRGB_LINEAR_KNEE 0.0031308049535603713
+#define SRGB_LINEAR_SLOPE 12.92
+vec3 linearToSrgb(vec3 c) {
+vec3 straight = c * SRGB_LINEAR_SLOPE;
+vec3 curved = 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;
+return mix(curved, straight, vec3(lessThanEqual(c, vec3(SRGB_LINEAR_KNEE))));
+}
+vec3 srgbToLinear(vec3 c) {
+vec3 straight = c / SRGB_LINEAR_SLOPE;
+vec3 curved = pow(max((c + 0.055) / 1.055, vec3(0.0)), vec3(2.4));
+return mix(curved, straight, vec3(lessThanEqual(c, vec3(SRGB_ENCODED_KNEE))));
+}
+float interleavedGradientNoise(vec2 pixel) {
+return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+}
+vec3 ditherSrgb(vec3 srgb, vec2 pixel) {
+return srgb + (interleavedGradientNoise(pixel) - 0.5) / 255.0;
+}
+vec4 sceneOutputBloom(vec3 linearColor, float bloom) {
+vec3 c = max(linearColor, vec3(0.0));
+vec3 dithered = srgbToLinear(saturate(ditherSrgb(linearToSrgb(min(c, vec3(1.0))), gl_FragCoord.xy)));
+#ifdef SCENE_TARGET_LDR
+return vec4(dithered, saturate(bloom));
+#else
+return vec4(mix(dithered, c, step(vec3(1.0), c)), saturate(bloom));
+#endif
+}
+vec4 sceneOutput(vec3 linearColor) {
+return sceneOutputBloom(linearColor, 0.0);
+}
+#define MAX_SHAFTS 8
+#define MAX_FISH 4
+in vec3 vDirection;
+in vec2 vScreen;
+uniform sampler2D uDeepRamp;
+uniform sampler2D uWindowRamp;
+uniform vec4 uColumn;
+uniform vec4 uWarm;
+uniform vec4 uGlow;
+uniform vec4 uBand;
+uniform vec4 uBandColor;
+uniform vec4 uMode;
+uniform vec4 uArt;
+uniform vec4 uShaftAxis[MAX_SHAFTS];
+uniform vec4 uShaftWidth[MAX_SHAFTS];
+uniform vec4 uFish[MAX_FISH];
+uniform vec4 uFishShape;
+uniform vec3 uFishColor;
+layout(location = 0) out vec4 fragColor;
+#define BAND_WAVELENGTH 0.23
+void main() {
+if (uMode.x > 0.5) {
+float wobble = uBand.z * sin(6.2831853 * vScreen.x * uMode.y / BAND_WAVELENGTH - uBand.w);
+float d = abs(vScreen.y - (uBand.x + wobble));
+float aa = max(fwidth(vScreen.y), 1e-5);
+float cover = 1.0 - smoothstep(uBand.y - aa, uBand.y + aa, d);
+float heart = 1.0 - smoothstep(0.0, uBand.y, d);
+fragColor = vec4(sceneOutput(uBandColor.rgb).rgb, cover * uBandColor.w * (0.6 + 0.4 * heart));
+return;
+}
+vec3 dir = normalize(vDirection);
+float climb = clamp(dir.y, -1.0, 1.0);
+float u = max(saturate((1.0 - climb) / max(uColumn.x, 1e-3)), vScreen.y * uColumn.w);
+vec3 color = texture(uDeepRamp, vec2(u, 0.5)).rgb;
+float angle = acos(clamp(climb, -1.0, 1.0));
+float t = saturate(angle / max(uColumn.y, 1e-3));
+float glow = (1.0 - t) * (1.0 - t) * uColumn.z;
+color = mix(color, texture(uWindowRamp, vec2(t, 0.5)).rgb, glow);
+color = mix(color, uWarm.rgb, uWarm.w * (1.0 - u) * (1.0 - u) * (1.0 - u));
+vec2 px = vScreen * uArt.zw;
+float aa = max(fwidth(px.x), 1e-4);
+if (uArt.x > 0.5 || uArt.y > 0.5) {
+vec3 srgb = linearToSrgb(color);
+for (int i = 0; i < MAX_SHAFTS; i++) {
+if (float(i) >= uArt.x) break;
+vec4 axis = uShaftAxis[i];
+vec4 widths = uShaftWidth[i];
+vec2 run = axis.zw - axis.xy;
+float len = max(length(run), 1e-3);
+vec2 dir = run / len;
+vec2 rel = px - axis.xy;
+float s = dot(rel, dir) / len;
+float across = abs(dir.x * rel.y - dir.y * rel.x);
+float halfWidth = mix(widths.x, widths.y, saturate(s));
+float inside = 1.0 - smoothstep(halfWidth - aa, halfWidth + aa, across);
+float alpha = widths.z * saturate(1.0 - s) * step(0.0, s);
+srgb = mix(srgb, vec3(1.0), inside * alpha);
+}
+color = srgbToLinear(srgb);
+for (int i = 0; i < MAX_FISH; i++) {
+if (float(i) >= uArt.y) break;
+vec4 fish = uFish[i];
+vec2 q = px - fish.xy;
+q.x *= fish.z;
+float a = uFishShape.x;
+float b = uFishShape.y;
+float body = (length(q / vec2(a, b)) - 1.0) * b;
+float reach = max((uFishShape.z - 1.0) * a, 1e-3);
+float t = -q.x - a;
+float tail = max(max(-t, t - reach), abs(q.y) - b * t / reach);
+float cover = 1.0 - smoothstep(-aa, aa, min(body, tail));
+color = mix(color, uFishColor, cover * uFishShape.w);
+}
+}
+fragColor = sceneOutputBloom(color, glow * uGlow.x);
+}
+`,F=`precision highp float;
+precision highp int;
+precision mediump sampler2D;
+in vec3 position;
+uniform vec3 cameraPosition;
+uniform mat4 uInverseViewProjection;
+out vec3 vDirection;
+out vec2 vScreen;
+void main() {
+gl_Position = vec4(position.xy, 1.0, 1.0);
+vec4 far = uInverseViewProjection * vec4(position.xy, 1.0, 1.0);
+vDirection = far.xyz / far.w - cameraPosition;
+vScreen = vec2(position.x * 0.5 + 0.5, 0.5 - position.y * 0.5);
+}
+`,I=`precision highp float;
+precision highp int;
+precision mediump sampler2D;
+#define PI 3.14159265358979
+#define TAU 6.28318530717959
+float saturate(float x) { return clamp(x, 0.0, 1.0); }
+vec2 saturate(vec2 x) { return clamp(x, 0.0, 1.0); }
+vec3 saturate(vec3 x) { return clamp(x, 0.0, 1.0); }
+float linearstep(float a, float b, float x) { return saturate((x - a) / (b - a)); }
+float luminance(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float strip(float d, float halfWidth, float aa) {
+return 1.0 - smoothstep(halfWidth - aa, halfWidth + aa, abs(d));
+}
+#define SRGB_ENCODED_KNEE 0.04045
+#define SRGB_LINEAR_KNEE 0.0031308049535603713
+#define SRGB_LINEAR_SLOPE 12.92
+vec3 linearToSrgb(vec3 c) {
+vec3 straight = c * SRGB_LINEAR_SLOPE;
+vec3 curved = 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;
+return mix(curved, straight, vec3(lessThanEqual(c, vec3(SRGB_LINEAR_KNEE))));
+}
+vec3 srgbToLinear(vec3 c) {
+vec3 straight = c / SRGB_LINEAR_SLOPE;
+vec3 curved = pow(max((c + 0.055) / 1.055, vec3(0.0)), vec3(2.4));
+return mix(curved, straight, vec3(lessThanEqual(c, vec3(SRGB_ENCODED_KNEE))));
+}
+float interleavedGradientNoise(vec2 pixel) {
+return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+}
+vec3 ditherSrgb(vec3 srgb, vec2 pixel) {
+return srgb + (interleavedGradientNoise(pixel) - 0.5) / 255.0;
+}
+vec4 sceneOutputBloom(vec3 linearColor, float bloom) {
+vec3 c = max(linearColor, vec3(0.0));
+vec3 dithered = srgbToLinear(saturate(ditherSrgb(linearToSrgb(min(c, vec3(1.0))), gl_FragCoord.xy)));
+#ifdef SCENE_TARGET_LDR
+return vec4(dithered, saturate(bloom));
+#else
+return vec4(mix(dithered, c, step(vec3(1.0), c)), saturate(bloom));
+#endif
+}
+vec4 sceneOutput(vec3 linearColor) {
+return sceneOutputBloom(linearColor, 0.0);
+}
+in vec3 vWorld;
+in vec3 vNormal;
+in vec2 vUv;
+uniform vec3 cameraPosition;
+uniform vec3 uSilhouette;
+uniform vec4 uRim;
+uniform vec4 uCrease;
+uniform vec4 uCreaseShape;
+layout(location = 0) out vec4 fragColor;
+void main() {
+vec3 toEye = normalize(cameraPosition - vWorld);
+float facing = abs(dot(normalize(vNormal), toEye));
+float rim = pow(1.0 - facing, 8.0) * uRim.w;
+vec3 color = mix(uSilhouette, uRim.rgb, saturate(rim));
+vec2 p = vec2(vUv.x - 0.5, (vUv.y - 0.5) * uCreaseShape.z);
+vec2 dx = dFdx(p);
+vec2 dy = dFdy(p);
+float acrossX = max(length(vec2(dx.x, dy.x)), 1e-7);
+float acrossY = max(length(vec2(dx.y, dy.y)), 1e-7);
+float halfHeight = 0.5 * uCreaseShape.z;
+float toSide = (0.5 - abs(p.x)) / acrossX;
+float toEnd = (halfHeight - abs(p.y)) / acrossY;
+float lineHalf = uCreaseShape.x;
+float soft = uCreaseShape.y;
+float crease = strip(min(toSide, toEnd) - lineHalf, lineHalf, soft);
+crease = max(crease, strip(abs(p.y) / acrossY, 0.5 * lineHalf, soft));
+color = mix(color, uCrease.rgb, crease * uCrease.w);
+fragColor = sceneOutput(color);
+}
+`,L=`precision highp float;
+precision highp int;
+precision mediump sampler2D;
+in vec3 position;
+in vec3 normal;
+in vec2 uv;
+uniform mat4 modelMatrix;
+uniform mat4 viewMatrix;
+uniform mat4 projectionMatrix;
+out vec3 vWorld;
+out vec3 vNormal;
+out vec2 vUv;
+void main() {
+vec4 world = modelMatrix * vec4(position, 1.0);
+vWorld = world.xyz;
+vNormal = normalize(mat3(modelMatrix) * normal);
+vUv = uv;
+gl_Position = projectionMatrix * viewMatrix * world;
+}
+`,R=`precision highp float;
+precision highp int;
+precision mediump sampler2D;
+#define PI 3.14159265358979
+#define TAU 6.28318530717959
+float saturate(float x) { return clamp(x, 0.0, 1.0); }
+vec2 saturate(vec2 x) { return clamp(x, 0.0, 1.0); }
+vec3 saturate(vec3 x) { return clamp(x, 0.0, 1.0); }
+float linearstep(float a, float b, float x) { return saturate((x - a) / (b - a)); }
+float luminance(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float strip(float d, float halfWidth, float aa) {
+return 1.0 - smoothstep(halfWidth - aa, halfWidth + aa, abs(d));
+}
+#define SRGB_ENCODED_KNEE 0.04045
+#define SRGB_LINEAR_KNEE 0.0031308049535603713
+#define SRGB_LINEAR_SLOPE 12.92
+vec3 linearToSrgb(vec3 c) {
+vec3 straight = c * SRGB_LINEAR_SLOPE;
+vec3 curved = 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;
+return mix(curved, straight, vec3(lessThanEqual(c, vec3(SRGB_LINEAR_KNEE))));
+}
+vec3 srgbToLinear(vec3 c) {
+vec3 straight = c / SRGB_LINEAR_SLOPE;
+vec3 curved = pow(max((c + 0.055) / 1.055, vec3(0.0)), vec3(2.4));
+return mix(curved, straight, vec3(lessThanEqual(c, vec3(SRGB_ENCODED_KNEE))));
+}
+float interleavedGradientNoise(vec2 pixel) {
+return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+}
+vec3 ditherSrgb(vec3 srgb, vec2 pixel) {
+return srgb + (interleavedGradientNoise(pixel) - 0.5) / 255.0;
+}
+vec4 sceneOutputBloom(vec3 linearColor, float bloom) {
+vec3 c = max(linearColor, vec3(0.0));
+vec3 dithered = srgbToLinear(saturate(ditherSrgb(linearToSrgb(min(c, vec3(1.0))), gl_FragCoord.xy)));
+#ifdef SCENE_TARGET_LDR
+return vec4(dithered, saturate(bloom));
+#else
+return vec4(mix(dithered, c, step(vec3(1.0), c)), saturate(bloom));
+#endif
+}
+vec4 sceneOutput(vec3 linearColor) {
+return sceneOutputBloom(linearColor, 0.0);
+}
+uniform vec4 uRim;
+layout(location = 0) out vec4 fragColor;
+void main() {
+fragColor = sceneOutput(uRim.rgb);
+}
+`,z=`precision highp float;
+precision highp int;
+precision mediump sampler2D;
+in vec3 position;
+in vec2 aOffset;
+uniform mat4 modelMatrix;
+uniform mat4 viewMatrix;
+uniform mat4 projectionMatrix;
+uniform vec4 uRimShift;
+void main() {
+vec4 clip = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+clip.xy += aOffset * uRimShift.x * 2.0 / max(uRimShift.yz, vec2(1.0)) * clip.w;
+gl_Position = clip;
+}
+`,B=C[`CS-deep`];function V(e){let t=B.tints[e];if(t===void 0)throw Error(`CS-deep has no tint "${e}"`);return t}function H(e,t){let[n,r,i]=x(e);return[n,r,i,t]}function U(e,t,n){let r=(e,t)=>parseInt(e.slice(1+2*t,3+2*t),16),i=[0,1,2].map(i=>Math.round(r(e,i)+(r(t,i)-r(e,i))*n).toString(16).padStart(2,`0`));return x(`#${i.join(``)}`)}var W=class{constructor(t){y(this,`scene`,void 0),y(this,`column`,void 0),y(this,`band`,void 0),y(this,`bandScene`,new e),y(this,`silhouetteMesh`,null),y(this,`inverseViewProjection`,{value:new o}),y(this,`columnUniforms`,void 0),y(this,`bandUniforms`,void 0),y(this,`silhouetteUniforms`,void 0),y(this,`plain`,void 0),y(this,`waterPlane`,{value:new i(0,1,0,-1e6)}),y(this,`ramps`,[]),y(this,`particles`,[]),y(this,`fish`,[]),y(this,`spec`,null),y(this,`share`,1),y(this,`seed`,void 0),y(this,`meniscus`,null),y(this,`under`,0),y(this,`scissor`,new i),y(this,`basis`,{right:new r,up:new r,back:new r}),y(this,`art`,v(`deep`)),y(this,`wings`,void 0),y(this,`shaftsFor`,``),y(this,`artUniforms`,void 0),y(this,`rimMesh`,null),y(this,`rimShown`,!1),y(this,`rimUniforms`,void 0),y(this,`viewport`,void 0),y(this,`bubbles`,[]),y(this,`apexLocal`,null),y(this,`apex`,new r),this.scene=t.scene,this.seed=t.seed,this.viewport=t.sprites.viewport,this.artUniforms={uArt:{value:new i},uShaftAxis:{value:Array.from({length:w.maxShafts},()=>new i)},uShaftWidth:{value:Array.from({length:w.maxShafts},()=>new i)},uFish:{value:Array.from({length:G},()=>new i)},uFishShape:{value:new i},uFishColor:{value:new r}},this.rimUniforms={uRimShift:{value:new i},uRim:{value:new i(...H(V(`boatRim`),1))}};let n=f(B.water.stops,`ensulo-deep-ramp`),s=f(B.sky,`ensulo-deep-window`);this.ramps.push(n,s);let h=(e,t)=>{let n=new d({name:`ensulo-underwater`,glslVersion:a,vertexShader:F,fragmentShader:P,uniforms:e,depthTest:!1,depthWrite:!1});return t&&(n.transparent=!0,n.blending=5,n.blendEquation=100,n.blendSrc=204,n.blendDst=205,n.blendEquationAlpha=100,n.blendSrcAlpha=200,n.blendDstAlpha=201),n},g={uInverseViewProjection:this.inverseViewProjection,uDeepRamp:{value:n},uWindowRamp:{value:s},uColumn:{value:new i(p.climbSpan,p.windowDeg*Math.PI/180,p.windowStrength,p.frameDepth)},uWarm:{value:new i(...H(V(`surfaceWarm`),0))},uGlow:{value:new i},uBand:{value:new i},uBandColor:{value:new i(...H(V(`surfaceBand`),p.bandOpacity))},...this.artUniforms};if(this.columnUniforms={...g,uMode:{value:new i(0,1,0,0)}},this.bandUniforms={...g,uMode:{value:new i(1,1,0,0)}},this.column=c(h(this.columnUniforms,!1)),this.column.name=`ensulo-underwater`,this.column.renderOrder=-100,this.band=c(h(this.bandUniforms,!0)),this.band.name=`ensulo-meniscus`,this.bandScene.add(this.band),this.scene.add(this.column),this.silhouetteUniforms={uSilhouette:{value:new r(...x(V(`boatSilhouette`)))},uRim:{value:new i(...H(V(`boatRim`),this.art?0:p.rim))},uCrease:{value:new i(...U(V(`boatSilhouette`),V(`boatRim`),w.creaseMix),+!!this.art)},uCreaseShape:{value:new i(.5,.6,b,0)}},this.art){let e=V(`fish`);this.artUniforms.uFishColor.value.set(...x(e))}let _=m(t.sprites,this.waterPlane);this.plain=new l(512,u(_,0)),this.plain.mesh.name=`ensulo-underwater-particles`,this.plain.mesh.renderOrder=10,this.scene.add(this.plain.mesh)}setSection(e){let t=e.effects?.underwater??null;if(this.spec=t,this.wings=e.wings,this.shaftsFor=``,this.art&&(this.bubbles=k(this.seed)),t===null)return;let n=_(this.seed,`deep`,`underwater`),[r,i]=p.particleDepth;this.particles=Array.from({length:t.particles.count},()=>({x:n.range(-1.05,1.05),y:n.range(-1.05,1.05),depth:n.range(r,i),radiusPx:n.range(t.particles.radiusPx[0],t.particles.radiusPx[1]),opacity:n.range(t.particles.opacity[0],t.particles.opacity[1]),phase:n.angle()})),this.fish=Array.from({length:t.fish.count},()=>({x:n.range(.05,.95),y:n.range(t.fish.depth[0],t.fish.depth[1]),direction:n.next()<.5?-1:1,phase:n.angle()}))}setParticleShare(e){this.share=Math.min(1,Math.max(0,e))}get fullyUnder(){return this.meniscus===null&&this.under>=.5}update(e,t,n){let r=e.channels.deep??null;this.meniscus=r?.meniscus??null,this.under=r===null?0:r.under;let i=r!==null&&(this.meniscus!==null||this.under>=.5);if(this.column.visible=i,this.plain.mesh.visible=i,!i){this.silhouetteMesh!==null&&(this.silhouetteMesh.visible=!1),this.rimMesh!==null&&(this.rimMesh.visible=!1);return}this.art&&this.updateArt(e),this.inverseViewProjection.value.multiplyMatrices(t.matrixWorld,t.projectionMatrixInverse);let a=Math.min(1,Math.max(0,e.channels.swell??0));this.columnUniforms.uWarm.value.w=p.warmth*a,this.columnUniforms.uGlow.value.x=p.windowBloom*a;let o=e.viewport.aspect;this.columnUniforms.uMode.value.y=o,this.bandUniforms.uMode.value.y=o;let s=t=>t*e.viewport.width/1600/e.viewport.height;this.bandUniforms.uBand.value.set(this.meniscus??-1,s(p.bandHalfPx),s(p.bandWobblePx),e.ambientTime*p.bandSpeed),this.placeSilhouette(n),this.writeEffects(e,t,n)}pass(e){if(!this.column.visible)return null;let t=this.meniscus;return{label:`underwater`,scene:this.scene,before:e=>{let n=e.getRenderTarget(),r=n?.width??1,i=n?.height??1,a=t===null?i:Math.max(0,Math.ceil(i*(1-t)));this.scissor.set(0,0,r,a),e.state.scissor(this.scissor),e.state.setScissorTest(!0),e.clear(!1,!0,!1)},after:n=>{n.state.setScissorTest(!1),t!==null&&e.channels.deep!==null&&n.render(this.bandScene,K)}}}jobs(){let e=[{name:`underwater`,object:this.column,material:this.column.material}];return this.silhouetteMesh!==null&&e.push({name:`silhouette`,object:this.silhouetteMesh,material:this.silhouetteMesh.material}),this.rimMesh!==null&&e.push({name:`silhouette rim`,object:this.rimMesh,material:this.rimMesh.material}),e}prepareSilhouette(e){if(this.silhouetteMesh!==null)return;let t=new d({name:`ensulo-silhouette`,glslVersion:a,vertexShader:L,fragmentShader:I,uniforms:this.silhouetteUniforms,side:2}),r=new n(e,t);r.frustumCulled=!1,r.matrixAutoUpdate=!1,r.visible=!1,r.name=`ensulo-boat-silhouette`,this.silhouetteMesh=r,this.scene.add(r),this.art&&this.prepareRim(e)}dispose(){this.column.material.dispose(),this.band.material.dispose(),this.silhouetteMesh?.material.dispose();for(let e of this.ramps)e.dispose();this.plain.dispose(),this.plain.mesh.material.dispose(),this.column.removeFromParent(),this.plain.mesh.removeFromParent(),this.silhouetteMesh?.removeFromParent();let e=this.rimMesh;e!==null&&(e.removeFromParent(),e.material.dispose(),e.geometry.deleteAttribute(`position`),e.geometry.setIndex(null),e.geometry.dispose(),this.rimMesh=null)}prepareRim(e){let i=new g;i.setAttribute(`position`,e.getAttribute(`position`));let o=e.getIndex();o!==null&&i.setIndex(o),i.setAttribute(`aOffset`,new t(D(),2)),i.instanceCount=w.rimStamps;let s=new d({name:`ensulo-silhouette-rim`,glslVersion:a,vertexShader:z,fragmentShader:R,uniforms:this.rimUniforms,side:2,depthTest:!1,depthWrite:!1}),c=new n(i,s);c.frustumCulled=!1,c.matrixAutoUpdate=!1,c.visible=!1,c.name=`ensulo-boat-rim`,c.renderOrder=-50,this.rimMesh=c,this.scene.add(c),e.computeBoundingBox();let l=e.boundingBox;l!==null&&(this.apexLocal=new r((l.min.x+l.max.x)/2,l.max.y,(l.min.z+l.max.z)/2))}updateArt(e){let{width:t,height:n,aspectClass:r}=e.viewport,i=`${String(t)}x${String(n)}`;if(i!==this.shaftsFor){this.shaftsFor=i;let e=O(this.wings?.[r]??[],t,n),a=this.artUniforms.uShaftAxis.value,o=this.artUniforms.uShaftWidth.value;e.forEach((e,t)=>{a[t].set(e.top[0],e.top[1],e.foot[0],e.foot[1]),o[t].set(e.topWidth/2,e.footWidth/2,w.shaftAlpha,0)});let s=this.artUniforms.uArt.value;s.x=e.length,s.z=t,s.w=n,this.artUniforms.uFishShape.value.set(w.fishHalfLength*t,w.fishHalfHeight*t,w.fishTail,w.fishOpacity)}let a=this.viewport.value,o=a.x/Math.max(t,1),s=e.beat===`deep`?E(e.beatTime):0;this.rimShown=s>0,this.rimUniforms.uRimShift.value.set(T(t,n)*o*s,a.x,a.y,0);let c=this.silhouetteUniforms.uCreaseShape.value;c.x=Math.max(.5*w.creasePx*(a.x/1600),.5)}placeSilhouette(e){let t=this.silhouetteMesh;if(t===null)return;let n=this.rimMesh;e===null||!e.mesh.visible?(t.visible=!1,n!==null&&(n.visible=!1)):(t.matrix.copy(e.worldMatrix),t.matrixWorld.copy(e.worldMatrix),t.visible=!0,n!==null&&(n.matrix.copy(e.worldMatrix),n.matrixWorld.copy(e.worldMatrix),n.visible=this.rimShown))}writeEffects(e,t,n){let r=this.plain;r.begin();let i=this.spec;if(i===null){r.end();return}let{right:a,up:o,back:s}=this.basis;t.matrixWorld.extractBasis(a,o,s);let c=t.position,l=Math.tan(e.camera.fovYDeg*Math.PI/360),u=e.viewport.aspect,d=(e,t,n)=>[c.x+n*(-s.x+e*l*u*a.x+t*l*o.x),c.y+n*(-s.y+e*l*u*a.y+t*l*o.y),c.z+n*(-s.z+e*l*u*a.z+t*l*o.z)],f=e.ambientTime,m=H(V(`particle`),1),g=Math.round(this.particles.length*Math.max(this.share,.5));for(let e=0;e<g;e++){let t=this.particles[e],n=t.x+.012*Math.sin(.31*f+t.phase),i=t.y+.01*Math.sin(.23*f+2.1*t.phase);r.push(d(n,i,t.depth),[t.radiusPx,h.point,.5,0],[m[0],m[1],m[2],t.opacity],[0,0,0,0])}let v=H(V(`fish`),.9),y=e.beatTime,b=this.artUniforms.uFish.value,x=0;for(let t of this.fish){let n=((t.x+t.direction*i.fish.drift*y)%1+1)%1,a=t.y+.004*Math.sin(.7*f+t.phase);if(this.art){if(x<G){let r=e.viewport.width,i=e.viewport.height;b[x++].set(n*r,a*i,t.direction,0)}continue}let o=p.fishDistance,s=p.fishLength*l*u*o;r.push(d(n*2-1,1-a*2,o),[s,h.disc,.32,0],v,[0,0,0,0])}if(this.artUniforms.uArt.value.y=x,this.art)this.laneBubbles(e,t,n),r.end();else{if(n!==null&&n.mesh.visible){let t=n.worldMatrix.elements,a=H(V(`bubble`),1),o=Math.floor(y*i.bubbles.rate),s=Math.ceil(p.bubbleLife*i.bubbles.rate);for(let n=Math.max(0,o-s);n<=o;n++){let o=y-n/i.bubbles.rate;if(o<0||o>p.bubbleLife)continue;let s=_(this.seed,`deep`,`bubble`,n),u=s.range(i.bubbles.radiusPx[0],i.bubbles.radiusPx[1]),d=Math.min(1,o/.25)*(1-o/p.bubbleLife),f=[t[12]+s.range(-1,1)*p.bubbleStray,t[13]+.35+p.bubbleRise*o,t[14]+s.range(-1,1)*p.bubbleStray],m=Math.hypot(f[0]-c.x,f[1]-c.y,f[2]-c.z),g=e.viewport.width/1600*2*m*l/e.viewport.height;r.push(f,[u*g,h.ring,1,0],[a[0],a[1],a[2],s.range(.4,.9)*d],[Math.min(.5,.7/u),0,0,0])}}r.end()}}laneBubbles(e,t,n){let r=this.apexLocal;if(n===null||!n.mesh.visible||r===null||e.beat!==`deep`)return;let{right:i,up:a,back:o}=this.basis,s=t.position,c=this.apex.copy(r).applyMatrix4(n.worldMatrix);c.addScaledVector(o,w.bubbleToward);let l=Math.max(-((c.x-s.x)*o.x+(c.y-s.y)*o.y+(c.z-s.z)*o.z),.001),u=Math.tan(e.camera.fovYDeg*Math.PI/360),{width:d,height:f}=e.viewport,p=2*l*u/f,m=N(p),g=w.bubbleLanes,_=Math.max(w.bubbleLinePx*(d/1600),1),v=H(V(`bubble`),1);for(let t of this.bubbles){let n=j(t,e.beatTime);if(n.alpha<=0)continue;let r=t.across*(g-1)*m,o=[c.x+i.x*r+a.x*n.height,c.y+i.y*r+a.y*n.height,c.z+i.z*r+a.z*n.height],d=.5-.5*((o[0]-s.x)*a.x+(o[1]-s.y)*a.y+(o[2]-s.z)*a.z)/(l*u),f=n.alpha*M(d);if(f<=0)continue;let y=Math.max(t.radius,w.bubbleMinRadiusPx*p),b=y/p;this.plain.push(o,[y,h.ring,1,0],[v[0],v[1],v[2],f],[Math.min(.5,.5*_/b),0,0,0])}}},G=4,K=new s;export{W as UnderwaterPass};

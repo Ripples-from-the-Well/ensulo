@@ -1,0 +1,1 @@
+import{j as e}from"../ensulo.js";function t(t,n=null){let r=e[t];if(n===null||n.from===null||n.kind===`rush`)return[r];let i=[r,e[n.to],e[n.from]];return i.filter((e,t)=>i.indexOf(e)===t)}export{t};
