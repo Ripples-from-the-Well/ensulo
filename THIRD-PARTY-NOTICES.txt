@@ -5,7 +5,7 @@ reproduced in full after the list.
 
 1. three.js, from the npm package three 0.186.1: bundled into the WebGL tier’s code in dist/chunks/. MIT License.
 2. Courier Prime (Latin subsets, regular and bold), from the npm package @fontsource/courier-prime 5.3.0: dist/assets/courier-prime-*.woff2. SIL Open Font License, Version 1.1.
-3. Babel’s helper functions (@babel/helpers): small functions from Babel’s helper library, such as typeof, toPrimitive, toPropertyKey and defineProperty, that the build’s compiler (oxc, part of Rolldown) adds where it rewrites a class field for older browsers. In dist/chunks/shared-boat-C4jNChib.js. MIT License.
+3. Babel’s helper functions (@babel/helpers): small functions from Babel’s helper library, such as typeof, toPrimitive, toPropertyKey and defineProperty, that the build’s compiler (oxc, part of Rolldown) adds where it rewrites a class field for older browsers. In dist/chunks/shared-constants-Dz-jLgwU.js. MIT License.
 
 ------------------------------------------------------------------------
 three.js (three 0.186.1): MIT License
