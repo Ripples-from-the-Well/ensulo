@@ -1,1 +1,0 @@
-import{w as e,x as t}from"./shared-rules-CpYcKmAe.js";import"./shared-world-generated-BXzNZCZD.js";var n={source:{...t,square:t.landscape},landing:{...e,square:e.landscape}};export{n as t};
