@@ -1,1 +1,0 @@
-var e={banks:!0,page:!0,deep:!0,bridge:!0,"banks-view":!0,papyrus:!0,"fold-paper":!0,"itanda-art":!0},t=null;function n(n){return t===null?e[n]:t.has(n)}export{n as t};
